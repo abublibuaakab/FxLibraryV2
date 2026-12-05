@@ -42,14 +42,38 @@ function tabMethods:AddSlider(options)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0, 0.5),
 		Size = UDim2.fromOffset(10, 10),
-		Rotation = 45,
 		BorderSizePixel = 0,
 		ZIndex = 3,
 		Parent = track,
 	})
 	bind(knob, "BackgroundColor3", "Text")
-	round(knob, 8)
+	local knobCorner = round(knob, 8)
 	stroke(knob, "Background")
+	local function knobSize(grow)
+		local shape = Library.Style.Slider
+		local extra = grow and 4 or 0
+		if shape == "Circle" then
+			return UDim2.fromOffset(12 + extra, 12 + extra)
+		elseif shape == "Pill" then
+			return UDim2.fromOffset(8 + extra / 2, 16 + extra)
+		elseif shape == "Bar" then
+			return UDim2.fromOffset(4, 16 + extra)
+		end
+		return UDim2.fromOffset(10 + extra, 10 + extra)
+	end
+	local function applyShape()
+		local shape = Library.Style.Slider
+		knob.Rotation = shape == "Diamond" and 45 or 0
+		knob.Size = knobSize(false)
+		if shape == "Circle" then
+			knobCorner.CornerRadius = UDim.new(0.5, 0)
+		elseif shape == "Pill" then
+			knobCorner.CornerRadius = UDim.new(0, 4)
+		else
+			knobCorner.CornerRadius = UDim.new(0, 2)
+		end
+	end
+	themed(applyShape)
 	local hit = create("TextButton", {
 		BackgroundTransparency = 1,
 		Position = UDim2.new(0, 0, 0, height - 40),
@@ -94,10 +118,10 @@ function tabMethods:AddSlider(options)
 			end
 			lastClick = now
 			self.Scroller.ScrollingEnabled = false
-			tween(knob, {Size = UDim2.fromOffset(14, 14)}, 0.1)
+			tween(knob, {Size = knobSize(true)}, 0.1)
 			drag(input, read, function()
 				self.Scroller.ScrollingEnabled = true
-				tween(knob, {Size = UDim2.fromOffset(10, 10)}, 0.1)
+				tween(knob, {Size = knobSize(false)}, 0.1)
 			end)
 		end
 	end)
