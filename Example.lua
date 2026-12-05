@@ -8,6 +8,10 @@ local Window = Fx:CreateWindow({
 	ToggleKey = Enum.KeyCode.RightShift,
 	Accent = Color3.fromRGB(201, 168, 106),
 	ConfigFolder = "FxHub",
+	Font = "Gotham",
+	TitleFont = "Merriweather",
+	Density = "Normal",
+	Discord = "https://discord.gg/FZNKhzZGY6",
 })
 
 local Main = Window:AddTab({Title = "Principal", Icon = "house", Group = "Geral"})
@@ -116,7 +120,7 @@ end})
 
 Visual:AddDropdown({
 	Title = "Tema",
-	Values = {"Champagne", "Obsidian", "Platinum", "RoseGold", "Emerald", "Light"},
+	Values = Fx.ThemeNames,
 	Default = "Champagne",
 	Callback = function(name)
 		Fx:SetTheme(name)
@@ -130,6 +134,9 @@ Visual:AddSegmented({
 	Values = {"Compacta", "Normal", "Ampla"},
 	Default = "Normal",
 	Flag = "Density",
+	Callback = function(value)
+		Fx:SetStyle("Density", value == "Compacta" and "Compact" or value == "Ampla" and "Wide" or "Normal")
+	end,
 })
 
 Visual:AddStat({Title = "Sessao ativa", Value = "00:42:10"})
