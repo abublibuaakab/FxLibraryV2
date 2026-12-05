@@ -13,12 +13,12 @@ O Source.lua baixa as 8 partes da pasta parts e junta tudo.
 ## Janela
 
 ```lua
-local Window = Fx:CreateWindow({Title = "Fx Hub", Subtitle = "Luxury", Icon = "gem", Size = Vector2.new(660, 440), ToggleKey = Enum.KeyCode.RightShift, Accent = Color3.fromRGB(201, 168, 106), ConfigFolder = "FxHub"})
+local Window = Fx:CreateWindow({Title = "Fx Hub", Subtitle = "Luxury", Icon = "gem", Size = Vector2.new(660, 440), ToggleKey = Enum.KeyCode.RightShift, Accent = Color3.fromRGB(201, 168, 106), ConfigFolder = "FxHub", Font = "Gotham", TitleFont = "Merriweather", Density = "Compact", Background = 123456789, Discord = "https://discord.gg/FZNKhzZGY6"})
 local Tab = Window:AddTab({Title = "Principal", Icon = "house", Group = "Geral", Badge = "Novo"})
 Window:AddSettingsTab()
 ```
 
-Metodos da janela: SelectTab, SetSearch, SetSidebar, SetFullscreen, Toggle, SetTitle, SetToggleKey, Destroy.
+Metodos da janela: SetBackground, SetBackgroundOpacity, SetBackgroundFit, SelectTab, SetSearch, SetSidebar, SetFullscreen, Toggle, SetTitle, SetToggleKey, Destroy.
 
 ## Componentes
 
@@ -28,7 +28,10 @@ Todo componente aceita Title, Description, Tooltip, Badge, Flag e Callback. Togg
 
 ## Biblioteca
 
-- Temas: Champagne, Obsidian, Platinum, RoseGold, Emerald, Light via `Fx:SetTheme(nome)` e `Fx:SetAccent(cor)`
+- Temas: Champagne, Obsidian, Platinum, RoseGold, Emerald, Onyx, Bordeaux, Light, Ivory via `Fx:SetTheme(nome)` e `Fx:SetAccent(cor)`
+- Fonte: `Fx:SetFont(texto, titulos)` com Gotham, Montserrat, Ubuntu, Nunito, Roboto, Merriweather, Oswald, Code, Arimo ou SourceSans
+- Estilo: `Fx:SetStyle("Density", "Compact" ou "Normal" ou "Wide")`, `Fx:SetStyle("Scale", 80 a 120)`, `Fx:SetStyle("Panel", 0 a 90)`, `Fx:SetStyle("Slider", "Diamond" ou "Circle" ou "Square" ou "Pill" ou "Bar")`, `Fx:SetStyle("Switch", "Square" ou "Pill" ou "Check")`
+- Fundo: `Background` aceita o numero do asset de imagem ou rbxassetid. Precisa ser Image, nao Decal
 - Avisos: `Fx:Notify{Title, Content, Type, Duration}`
 - Dialogo: `Fx:Dialog{Title, Content, Confirm, Cancel, Callback}`
 - HUD: `Fx:Overlay{Title, Fps, Ping}`
@@ -38,3 +41,7 @@ Todo componente aceita Title, Description, Tooltip, Badge, Flag e Callback. Togg
 ## Mobile
 
 Alvos de toque maiores, botao flutuante arrastavel, tela cheia e coluna unica em telas estreitas.
+
+## Comunidade
+
+Entre no Discord: https://discord.gg/FZNKhzZGY6
