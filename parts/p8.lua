@@ -105,10 +105,10 @@
 		hideTip()
 		if shown then
 			holder.Visible = true
-			scale.Scale = 0.94
-			tween(scale, {Scale = 1}, 0.3, Enum.EasingStyle.Back)
+			scale.Scale = 0.94 * styleScale()
+			tween(scale, {Scale = styleScale()}, 0.3, Enum.EasingStyle.Back)
 		else
-			tween(scale, {Scale = 0.94}, 0.18)
+			tween(scale, {Scale = 0.94 * styleScale()}, 0.18)
 			task.delay(0.18, function()
 				if not window.Visible then
 					holder.Visible = false
@@ -295,6 +295,125 @@
 				Library:Notify({Title = "Avisos", Content = "Nova posicao aplicada", Type = "Info", Duration = 3})
 			end,
 		})
+		local densityKeys = {Compacta = "Compact", Normal = "Normal", Ampla = "Wide"}
+		local sliderKeys = {Losango = "Diamond", Circulo = "Circle", Quadrado = "Square", Capsula = "Pill", Barra = "Bar"}
+		local switchKeys = {Quadrado = "Square", Capsula = "Pill", Check = "Check"}
+		local function labelOf(map, key, fallback)
+			for label, value in pairs(map) do
+				if value == key then
+					return label
+				end
+			end
+			return fallback
+		end
+		local look2 = tab:AddGroup({Title = "Estilo", Icon = "sliders-horizontal"})
+		look2:AddDropdown({
+			Title = "Fonte do texto",
+			Values = Library.FontNames,
+			Default = Library.FontName,
+			Search = false,
+			Flag = "FxFont",
+			Callback = function(value)
+				Library:SetFont(value, nil)
+			end,
+		})
+		look2:AddDropdown({
+			Title = "Fonte dos titulos",
+			Values = Library.FontNames,
+			Default = Library.TitleFontName,
+			Search = false,
+			Flag = "FxTitleFont",
+			Callback = function(value)
+				Library:SetFont(nil, value)
+			end,
+		})
+		look2:AddSegmented({
+			Title = "Densidade",
+			Values = {"Compacta", "Normal", "Ampla"},
+			Default = labelOf(densityKeys, Library.Style.Density, "Normal"),
+			Flag = "FxDensity",
+			Callback = function(value)
+				Library:SetStyle("Density", densityKeys[value])
+			end,
+		})
+		look2:AddSlider({
+			Title = "Escala da interface",
+			Min = 80,
+			Max = 120,
+			Step = 5,
+			Default = 100,
+			Suffix = "%",
+			Flag = "FxScale",
+			Callback = function(value)
+				Library:SetStyle("Scale", value)
+			end,
+		})
+		look2:AddDropdown({
+			Title = "Formato do slider",
+			Values = {"Losango", "Circulo", "Quadrado", "Capsula", "Barra"},
+			Default = labelOf(sliderKeys, Library.Style.Slider, "Losango"),
+			Search = false,
+			Flag = "FxSliderShape",
+			Callback = function(value)
+				Library:SetStyle("Slider", sliderKeys[value])
+			end,
+		})
+		look2:AddSegmented({
+			Title = "Formato do switch",
+			Values = {"Quadrado", "Capsula", "Check"},
+			Default = labelOf(switchKeys, Library.Style.Switch, "Quadrado"),
+			Flag = "FxSwitchShape",
+			Callback = function(value)
+				Library:SetStyle("Switch", switchKeys[value])
+			end,
+		})
+		local backdropGroup = tab:AddGroup({Title = "Fundo", Icon = "image"})
+		backdropGroup:AddInput({
+			Title = "ID da imagem",
+			Placeholder = "Numero ou rbxassetid",
+			Default = options.Background and tostring(options.Background) or "",
+			Flag = "FxBackground",
+			Callback = function(value)
+				window:SetBackground(value)
+				local panel = Library.Elements.FxPanel
+				if value ~= "" and panel and Library.Style.Panel < 0.2 then
+					panel:Set(35)
+				end
+			end,
+		})
+		backdropGroup:AddSlider({
+			Title = "Visibilidade do fundo",
+			Min = 5,
+			Max = 100,
+			Step = 5,
+			Default = 60,
+			Suffix = "%",
+			Flag = "FxBackgroundAlpha",
+			Callback = function(value)
+				window:SetBackgroundOpacity(value)
+			end,
+		})
+		backdropGroup:AddSlider({
+			Title = "Transparencia dos paineis",
+			Min = 0,
+			Max = 80,
+			Step = 5,
+			Default = 0,
+			Suffix = "%",
+			Flag = "FxPanel",
+			Callback = function(value)
+				Library:SetStyle("Panel", value)
+			end,
+		})
+		backdropGroup:AddSegmented({
+			Title = "Ajuste da imagem",
+			Values = {"Preencher", "Ajustar", "Esticar"},
+			Default = "Preencher",
+			Flag = "FxBackgroundFit",
+			Callback = function(value)
+				window:SetBackgroundFit(value)
+			end,
+		})
 		local controlsGroup = tab:AddGroup({Title = "Atalhos", Icon = "keyboard"})
 		if not touch then
 			controlsGroup:AddKeybind({
@@ -425,6 +544,23 @@
 				})
 			end,
 		})
+		if options.Discord then
+			local community = tab:AddGroup({Title = "Comunidade", Icon = "message-circle"})
+			community:AddButton({
+				Title = "Copiar link do Discord",
+				Description = options.Discord,
+				Icon = "copy",
+				Callback = function()
+					local copy = setclipboard or toclipboard
+					if copy then
+						copy(options.Discord)
+						Library:Notify({Title = "Copiado", Content = "Link do Discord copiado", Type = "Success", Duration = 3})
+					else
+						Library:Notify({Title = "Falhou", Content = "Executor sem suporte a copiar", Type = "Error", Duration = 3})
+					end
+				end,
+			})
+		end
 		local session = tab:AddGroup({Title = "Sessao", Icon = "power"})
 		session:AddButton({
 			Title = "Descarregar interface",
