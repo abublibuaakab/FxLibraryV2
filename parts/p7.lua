@@ -9,6 +9,12 @@ function Library:CreateWindow(options)
 	if options.ConfigFolder then
 		Library.Folder = options.ConfigFolder
 	end
+	if options.Font or options.TitleFont then
+		Library:SetFont(options.Font, options.TitleFont)
+	end
+	if options.Density then
+		Library:SetStyle("Density", options.Density)
+	end
 	local window = {Tabs = {}, Active = nil, Visible = true, Query = ""}
 	local touch = Library.Touch
 	local area = viewport()
@@ -54,6 +60,14 @@ function Library:CreateWindow(options)
 		Parent = root,
 	})
 	local scale = create("UIScale", {Scale = 1, Parent = holder})
+	local function styleScale()
+		return Library.Style.Base * (Library.Style.Scale / 100)
+	end
+	themed(function()
+		if window.Visible then
+			scale.Scale = styleScale()
+		end
+	end)
 	for index = 1, 6 do
 		local layer = create("Frame", {
 			AnchorPoint = Vector2.new(0.5, 0.5),
@@ -80,6 +94,53 @@ function Library:CreateWindow(options)
 	accentStroke(main, 90)
 	window.Root = root
 	window.Main = main
+	local backdrop = create("ImageLabel", {
+		Name = "Backdrop",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ImageTransparency = 1,
+		ScaleType = Enum.ScaleType.Crop,
+		BorderSizePixel = 0,
+		ZIndex = 0,
+		Parent = main,
+	})
+	round(backdrop, 12)
+	local backdim = create("Frame", {
+		Name = "Backdim",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ZIndex = 0,
+		Parent = main,
+	})
+	round(backdim, 12)
+	local backState = {Id = "", Alpha = 0.6}
+	local function paintBackdrop()
+		local empty = backState.Id == ""
+		backdrop.Image = backState.Id
+		backdrop.ImageTransparency = empty and 1 or (1 - backState.Alpha)
+		backdim.BackgroundTransparency = empty and 1 or 0.6
+	end
+	function window:SetBackground(value)
+		local id = string.gsub(tostring(value or ""), "%s", "")
+		if string.match(id, "^%d+$") then
+			id = "rbxassetid://" .. id
+		end
+		backState.Id = id
+		paintBackdrop()
+	end
+	function window:SetBackgroundOpacity(percent)
+		backState.Alpha = math.clamp((tonumber(percent) or 60) / 100, 0, 1)
+		paintBackdrop()
+	end
+	function window:SetBackgroundFit(name)
+		local modes = {Preencher = Enum.ScaleType.Crop, Ajustar = Enum.ScaleType.Fit, Esticar = Enum.ScaleType.Stretch}
+		backdrop.ScaleType = modes[name] or Enum.ScaleType.Crop
+	end
+	if options.Background then
+		window:SetBackground(options.Background)
+	end
 	local crownMark = diamond(main, 7, "Accent")
 	crownMark.Position = UDim2.new(0.5, 0, 0, 4)
 	crownMark.ZIndex = 5
@@ -323,6 +384,10 @@ function Library:CreateWindow(options)
 	bind(content, "BackgroundColor3", "Surface")
 	round(content, 10)
 	stroke(content, "Border")
+	themed(function()
+		sidebar.BackgroundTransparency = Library.Style.Panel
+		content.BackgroundTransparency = Library.Style.Panel
+	end)
 	local searchHolder = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 0),
 		BackgroundTransparency = 1,
@@ -543,7 +608,7 @@ function Library:CreateWindow(options)
 		})
 		bind(scroller, "ScrollBarImageColor3", "Accent")
 		padding(scroller, 16, 18, 16, 24)
-		listLayout(scroller, 8)
+		listLayout(scroller, 8, nil, true)
 		local hasDescription = tabOptions.Description ~= nil and tabOptions.Description ~= ""
 		local header = create("Frame", {
 			Size = UDim2.new(1, 0, 0, hasDescription and 66 or 44),
