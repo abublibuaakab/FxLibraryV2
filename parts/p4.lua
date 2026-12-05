@@ -155,7 +155,7 @@ local function ensureHolder(tab)
 			LayoutOrder = index,
 			Parent = holder,
 		})
-		listLayout(column, 8)
+		listLayout(column, 8, nil, true)
 		columns[index] = column
 	end
 	local single = nil
@@ -231,7 +231,7 @@ function tabMethods:AddGroup(options)
 		Parent = frame,
 	})
 	padding(body, 10, 0, 10, 12)
-	listLayout(body, 8)
+	listLayout(body, 8, nil, true)
 	local group = {
 		Tab = tab,
 		Window = tab.Window,
@@ -428,7 +428,7 @@ function tabMethods:AddToggle(options)
 		ZIndex = 2,
 		Parent = row,
 	})
-	round(track, 11)
+	local trackCorner = round(track, 11)
 	stroke(track, "Border")
 	local knob = create("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -438,7 +438,12 @@ function tabMethods:AddToggle(options)
 		ZIndex = 3,
 		Parent = track,
 	})
-	round(knob, 8)
+	local knobCorner = round(knob, 8)
+	local tick = icon(track, "check", 14, "Background")
+	tick.AnchorPoint = Vector2.new(0.5, 0.5)
+	tick.Position = UDim2.fromScale(0.5, 0.5)
+	tick.ZIndex = 4
+	tick.Visible = false
 	local hit = create("TextButton", {
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
@@ -453,6 +458,13 @@ function tabMethods:AddToggle(options)
 		local duration = animate and 0.22 or 0
 		local finalPosition = UDim2.new(0, on and 21 or 3, 0.5, 0)
 		tween(track, {BackgroundColor3 = on and Theme.Accent or Theme.Surface}, duration)
+		if Library.Style.Switch == "Check" then
+			knob.Visible = false
+			tick.Visible = on
+			return
+		end
+		knob.Visible = true
+		tick.Visible = false
 		if animate then
 			tween(knob, {
 				Size = UDim2.fromOffset(22, 16),
@@ -468,9 +480,24 @@ function tabMethods:AddToggle(options)
 			knob.BackgroundColor3 = on and Theme.Background or Theme.Muted
 		end
 	end
-	themed(function()
+	local function applySwitch()
+		local shape = Library.Style.Switch
+		if shape == "Check" then
+			track.Size = UDim2.fromOffset(22, 22)
+			trackCorner.CornerRadius = UDim.new(0, 4)
+		else
+			track.Size = UDim2.fromOffset(40, 22)
+			if shape == "Pill" then
+				trackCorner.CornerRadius = UDim.new(0.5, 0)
+				knobCorner.CornerRadius = UDim.new(0.5, 0)
+			else
+				trackCorner.CornerRadius = UDim.new(0, 3)
+				knobCorner.CornerRadius = UDim.new(0, 2)
+			end
+		end
 		render(false)
-	end)
+	end
+	themed(applySwitch)
 	function element:Set(value, silent)
 		commit(element, value and true or false, silent, options.Callback)
 		render(true)
