@@ -11,7 +11,7 @@ local iconSource = "https://raw.githubusercontent.com/deividcomsono/lucide-roblo
 local fontFamily = "rbxasset://fonts/families/GothamSSm.json"
 
 local Library = {
-	Version = "2.0.0",
+	Version = "2.1.0",
 	Flags = {},
 	Elements = {},
 	Windows = {},
@@ -23,6 +23,10 @@ local Library = {
 	Touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled,
 	NotifyCorner = "TopRight",
 	ThemeName = "Champagne",
+	FontName = "Gotham",
+	TitleFontName = "Merriweather",
+	FontNames = {"Gotham", "Montserrat", "Ubuntu", "Nunito", "Roboto", "Merriweather", "Oswald", "Code", "Arimo", "SourceSans"},
+	Style = {Density = "Normal", Gap = 1, Base = 1, Scale = 100, Panel = 0, Slider = "Diamond", Switch = "Square"},
 }
 
 local statusColors = {
@@ -104,6 +108,36 @@ local Themes = {
 		Text = Color3.fromRGB(28, 26, 22),
 		Muted = Color3.fromRGB(118, 113, 104),
 	}),
+	Onyx = palette({
+		Background = Color3.fromRGB(4, 4, 5),
+		Surface = Color3.fromRGB(10, 10, 12),
+		Raised = Color3.fromRGB(17, 17, 20),
+		Hover = Color3.fromRGB(25, 25, 29),
+		Border = Color3.fromRGB(34, 34, 40),
+		Accent = Color3.fromRGB(150, 170, 200),
+		Text = Color3.fromRGB(232, 234, 238),
+		Muted = Color3.fromRGB(112, 116, 124),
+	}),
+	Bordeaux = palette({
+		Background = Color3.fromRGB(12, 7, 9),
+		Surface = Color3.fromRGB(19, 11, 14),
+		Raised = Color3.fromRGB(27, 16, 20),
+		Hover = Color3.fromRGB(37, 23, 28),
+		Border = Color3.fromRGB(52, 33, 40),
+		Accent = Color3.fromRGB(196, 84, 104),
+		Text = Color3.fromRGB(240, 228, 230),
+		Muted = Color3.fromRGB(142, 120, 126),
+	}),
+	Ivory = palette({
+		Background = Color3.fromRGB(250, 247, 240),
+		Surface = Color3.fromRGB(242, 237, 227),
+		Raised = Color3.fromRGB(255, 253, 249),
+		Hover = Color3.fromRGB(245, 240, 230),
+		Border = Color3.fromRGB(224, 216, 200),
+		Accent = Color3.fromRGB(122, 92, 40),
+		Text = Color3.fromRGB(34, 30, 24),
+		Muted = Color3.fromRGB(125, 116, 100),
+	}),
 }
 
 local Theme = {}
@@ -113,9 +147,10 @@ end
 
 Library.Theme = Theme
 Library.Themes = Themes
-Library.ThemeNames = {"Champagne", "Obsidian", "Platinum", "RoseGold", "Emerald", "Light"}
+Library.ThemeNames = {"Champagne", "Obsidian", "Platinum", "RoseGold", "Emerald", "Onyx", "Bordeaux", "Light", "Ivory"}
 
 local tabMethods = {}
+local fontRegistry = {}
 
 local function connect(signal, callback)
 	local connection = signal:Connect(callback)
@@ -167,6 +202,9 @@ local function create(className, properties, children)
 			instance[key] = value
 		end
 	end
+	if properties and properties.FontFace then
+		fontRegistry[instance] = "Body"
+	end
 	for index, child in ipairs(children or {}) do
 		child.Parent = instance
 	end
@@ -177,24 +215,40 @@ local function create(className, properties, children)
 end
 
 local fontCache = {}
-local serifOk, serifResult = pcall(function()
-	return Font.fromEnum(Enum.Font.Merriweather)
-end)
-local serifFont = serifOk and serifResult or Font.new(fontFamily, Enum.FontWeight.Bold, Enum.FontStyle.Normal)
+
+local function resolveFamily(name)
+	if name == "Gotham" then
+		return fontFamily
+	end
+	local ok, family = pcall(function()
+		return tostring(Font.fromEnum(Enum.Font[name]).Family)
+	end)
+	if ok and family ~= "" then
+		return family
+	end
+	return nil
+end
+
+local bodyFamily = fontFamily
+local titleFamily = resolveFamily("Merriweather") or fontFamily
 
 local function fontOf(weight)
 	weight = weight or Enum.FontWeight.Regular
 	if not fontCache[weight] then
-		fontCache[weight] = Font.new(fontFamily, weight, Enum.FontStyle.Normal)
+		fontCache[weight] = Font.new(bodyFamily, weight, Enum.FontStyle.Normal)
 	end
 	return fontCache[weight]
+end
+
+local function titleFont()
+	return Font.new(titleFamily, Enum.FontWeight.Bold, Enum.FontStyle.Normal)
 end
 
 local function text(properties)
 	local base = {
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		FontFace = properties.Serif and serifFont or fontOf(properties.Weight),
+		FontFace = properties.Serif and titleFont() or fontOf(properties.Weight),
 		TextSize = 13,
 		TextColor3 = Theme.Text,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -205,7 +259,11 @@ local function text(properties)
 			base[key] = value
 		end
 	end
-	return create("TextLabel", base)
+	local label = create("TextLabel", base)
+	if properties.Serif then
+		fontRegistry[label] = "Title"
+	end
+	return label
 end
 
 local function round(parent, radius)
@@ -277,13 +335,19 @@ local function padding(parent, left, top, right, bottom)
 	})
 end
 
-local function listLayout(parent, gap, direction)
-	return create("UIListLayout", {
+local function listLayout(parent, gap, direction, flex)
+	local layout = create("UIListLayout", {
 		Padding = UDim.new(0, gap or 0),
 		FillDirection = direction or Enum.FillDirection.Vertical,
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = parent,
 	})
+	if flex then
+		themed(function()
+			layout.Padding = UDim.new(0, math.floor((gap or 0) * Library.Style.Gap + 0.5))
+		end)
+	end
+	return layout
 end
 
 local function fire(callback, ...)
@@ -513,4 +577,64 @@ end
 
 function Library:OnChange(callback)
 	table.insert(Library.Listeners, callback)
+end
+
+local function refreshFonts()
+	table.clear(fontCache)
+	for instance, kind in pairs(fontRegistry) do
+		if not instance:IsDescendantOf(game) then
+			fontRegistry[instance] = nil
+			continue
+		end
+		pcall(function()
+			if kind == "Title" then
+				instance.FontFace = titleFont()
+			else
+				instance.FontFace = fontOf(instance.FontFace.Weight)
+			end
+		end)
+	end
+end
+
+function Library:SetFont(body, title)
+	if body then
+		local family = resolveFamily(body)
+		if family then
+			bodyFamily = family
+			Library.FontName = body
+		end
+	end
+	if title then
+		local family = resolveFamily(title)
+		if family then
+			titleFamily = family
+			Library.TitleFontName = title
+		end
+	end
+	refreshFonts()
+end
+
+local densities = {
+	Compact = {Gap = 0.5, Base = 0.92},
+	Normal = {Gap = 1, Base = 1},
+	Wide = {Gap = 1.4, Base = 1.06},
+}
+
+function Library:SetStyle(key, value)
+	local style = Library.Style
+	if key == "Density" then
+		local entry = densities[value]
+		if entry then
+			style.Density = value
+			style.Gap = entry.Gap
+			style.Base = entry.Base
+		end
+	elseif key == "Scale" then
+		style.Scale = math.clamp(tonumber(value) or 100, 80, 120)
+	elseif key == "Panel" then
+		style.Panel = math.clamp((tonumber(value) or 0) / 100, 0, 0.9)
+	elseif key == "Slider" or key == "Switch" then
+		style[key] = value
+	end
+	refreshAll()
 end
