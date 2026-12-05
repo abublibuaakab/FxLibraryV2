@@ -443,9 +443,10 @@ function Library:CreateWindow(options)
 		if not tab or not tab.Button.Parent then
 			return
 		end
-		local y = tab.Button.AbsolutePosition.Y - inner.AbsolutePosition.Y
+		local factor = math.max(scale.Scale, 0.1)
+		local y = (tab.Button.AbsolutePosition.Y - inner.AbsolutePosition.Y) / factor
 		selection.Visible = true
-		selection.Size = UDim2.new(1, 0, 0, tab.Button.AbsoluteSize.Y)
+		selection.Size = UDim2.new(1, 0, 0, tab.Button.AbsoluteSize.Y / factor)
 		if animate then
 			tween(selection, {Position = UDim2.fromOffset(0, y)}, 0.3)
 		else
@@ -456,6 +457,13 @@ function Library:CreateWindow(options)
 		if window.Active then
 			moveSelection(window.Active, false)
 		end
+	end)
+	themed(function()
+		task.defer(function()
+			if window.Active then
+				moveSelection(window.Active, false)
+			end
+		end)
 	end)
 	function window:SelectTab(tab)
 		if window.Active == tab then
