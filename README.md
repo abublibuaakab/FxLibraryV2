@@ -31,6 +31,8 @@ Todo componente aceita Title, Description, Tooltip, Badge, Flag e Callback. Togg
 - Temas: Champagne, Obsidian, Platinum, RoseGold, Emerald, Onyx, Bordeaux, Light, Ivory via `Fx:SetTheme(nome)` e `Fx:SetAccent(cor)`
 - Fonte: `Fx:SetFont(texto, titulos)` com Gotham, Montserrat, Ubuntu, Nunito, Roboto, Merriweather, Oswald, Code, Arimo ou SourceSans
 - Estilo: `Fx:SetStyle("Density", "Compact" ou "Normal" ou "Wide")`, `Fx:SetStyle("Scale", 80 a 120)`, `Fx:SetStyle("Panel", 0 a 90)`, `Fx:SetStyle("Slider", "Diamond" ou "Circle" ou "Square" ou "Pill" ou "Bar")`, `Fx:SetStyle("Switch", "Square" ou "Pill" ou "Check")`
+- Presets: `Fx:SetPreset("Luxo" ou "Minimal" ou "Neon")` ajusta tema, fonte, formas e densidade de uma vez
+- Sons: `Fx.Sound = false` desliga os cliques da interface
 - Fundo: `Background` aceita o numero do asset de imagem ou rbxassetid. Precisa ser Image, nao Decal
 - Avisos: `Fx:Notify{Title, Content, Type, Duration}`
 - Dialogo: `Fx:Dialog{Title, Content, Confirm, Cancel, Callback}`
