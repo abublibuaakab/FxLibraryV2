@@ -31,7 +31,10 @@ function Library:CreateWindow(options)
 	local footerHeight = 60
 	local tabHeight = touch and 44 or 38
 	local buttonSize = touch and 40 or 32
-	state.SidebarOpen = not compact
+	state.SidebarOpen = not compact and not options.CompactTabs
+	local positions = {Left = true, Right = true, Top = true, Bottom = true}
+	state.TabPos = positions[options.TabPosition] and options.TabPosition or "Left"
+	local barHeight = touch and 52 or 46
 	window.ToggleKey = options.ToggleKey or Enum.KeyCode.RightShift
 	window.State = state
 	local gui = create("ScreenGui", {
@@ -289,7 +292,7 @@ function Library:CreateWindow(options)
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		Parent = sidebar,
 	})
-	padding(tabList, 10, 12, 10, 8)
+	local tabPad = padding(tabList, 10, 12, 10, 8)
 	local selection = create("Frame", {
 		Size = UDim2.new(1, 0, 0, tabHeight),
 		BorderSizePixel = 0,
@@ -315,7 +318,7 @@ function Library:CreateWindow(options)
 		ZIndex = 1,
 		Parent = tabList,
 	})
-	listLayout(inner, 4)
+	local innerLayout = listLayout(inner, 4)
 	local footer = create("Frame", {
 		AnchorPoint = Vector2.new(0, 1),
 		Position = UDim2.fromScale(0, 1),
@@ -461,18 +464,92 @@ function Library:CreateWindow(options)
 		ClipsDescendants = true,
 		Parent = content,
 	})
+	local moveSelection = nil
+	local groupHeaders = {}
+	local function horizontal()
+		return state.TabPos == "Top" or state.TabPos == "Bottom"
+	end
+	local function layoutTab(tab)
+		if horizontal() then
+			tab.Label.Position = UDim2.fromOffset(38, 0)
+			tab.Label.Size = UDim2.new(1, -46, 1, 0)
+			local wide = state.SidebarOpen
+			tab.Button.Size = UDim2.new(0, wide and (math.ceil(tab.Label.TextBounds.X) + 54) or 42, 1, 0)
+			if tab.Pill then
+				tab.Pill.Visible = false
+			end
+		else
+			tab.Label.Position = UDim2.fromOffset(42, 0)
+			tab.Label.Size = UDim2.new(1, -(tab.Pill and 84 or 50), 1, 0)
+			tab.Button.Size = UDim2.new(1, 0, 0, tabHeight)
+			if tab.Pill then
+				tab.Pill.Visible = true
+			end
+		end
+	end
 	local function applySidebar(animate)
+		local position = state.TabPos
+		local across = horizontal()
 		local width = state.SidebarOpen and openWidth or closedWidth
 		local duration = animate and 0.28 or 0
-		tween(sidebar, {Size = UDim2.new(0, width, 1, -(topHeight + 10))}, duration)
-		tween(content, {
-			Position = UDim2.fromOffset(width + 20, topHeight),
-			Size = UDim2.new(1, -(width + 30), 1, -(topHeight + 10)),
-		}, duration)
+		local sideSize = UDim2.new(0, width, 1, -(topHeight + 10))
+		local sidePosition = UDim2.fromOffset(10, topHeight)
+		local contentSize = UDim2.new(1, -(width + 30), 1, -(topHeight + 10))
+		local contentPosition = UDim2.fromOffset(width + 20, topHeight)
+		if position == "Right" then
+			sidePosition = UDim2.new(1, -(width + 10), 0, topHeight)
+			contentPosition = UDim2.fromOffset(10, topHeight)
+		elseif position == "Top" then
+			sideSize = UDim2.new(1, -20, 0, barHeight)
+			contentSize = UDim2.new(1, -20, 1, -(topHeight + barHeight + 20))
+			contentPosition = UDim2.fromOffset(10, topHeight + barHeight + 10)
+		elseif position == "Bottom" then
+			sideSize = UDim2.new(1, -20, 0, barHeight)
+			sidePosition = UDim2.new(0, 10, 1, -(barHeight + 10))
+			contentSize = UDim2.new(1, -20, 1, -(topHeight + barHeight + 20))
+			contentPosition = UDim2.fromOffset(10, topHeight)
+		end
+		tween(sidebar, {Size = sideSize, Position = sidePosition}, duration)
+		tween(content, {Size = contentSize, Position = contentPosition}, duration)
+		footer.Visible = not across
+		tabList.Size = across and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 1, -footerHeight)
+		tabList.ScrollingDirection = across and Enum.ScrollingDirection.X or Enum.ScrollingDirection.Y
+		tabList.AutomaticCanvasSize = across and Enum.AutomaticSize.X or Enum.AutomaticSize.Y
+		innerLayout.FillDirection = across and Enum.FillDirection.Horizontal or Enum.FillDirection.Vertical
+		inner.Size = across and UDim2.new(0, 0, 1, 0) or UDim2.new(1, 0, 0, 0)
+		inner.AutomaticSize = across and Enum.AutomaticSize.X or Enum.AutomaticSize.Y
+		if across then
+			tabPad.PaddingLeft = UDim.new(0, 8)
+			tabPad.PaddingTop = UDim.new(0, 6)
+			tabPad.PaddingRight = UDim.new(0, 8)
+			tabPad.PaddingBottom = UDim.new(0, 6)
+			selectionBar.AnchorPoint = Vector2.new(0.5, 1)
+			selectionBar.Position = UDim2.new(0.5, 0, 1, 0)
+			selectionBar.Size = UDim2.fromOffset(16, 2)
+		else
+			tabPad.PaddingLeft = UDim.new(0, 10)
+			tabPad.PaddingTop = UDim.new(0, 12)
+			tabPad.PaddingRight = UDim.new(0, 10)
+			tabPad.PaddingBottom = UDim.new(0, 8)
+			selectionBar.AnchorPoint = Vector2.new(0, 0.5)
+			selectionBar.Position = UDim2.new(0, 0, 0.5, 0)
+			selectionBar.Size = UDim2.fromOffset(2, 16)
+		end
+		for index, header in ipairs(groupHeaders) do
+			header.Visible = not across
+		end
+		for index, tab in ipairs(window.Tabs) do
+			layoutTab(tab)
+		end
 		for index, entry in ipairs(sideFade) do
 			local target = state.SidebarOpen and entry.Open or (entry.Closed or 1)
 			tween(entry.Instance, {[entry.Property] = target}, animate and 0.2 or 0)
 		end
+		task.defer(function()
+			if window.Active and moveSelection then
+				moveSelection(window.Active, false)
+			end
+		end)
 	end
 	local function paintTab(tab, active, animate)
 		local duration = animate and 0.18 or 0
@@ -482,20 +559,33 @@ function Library:CreateWindow(options)
 			tween(tab.Glow, {BackgroundTransparency = active and 0.86 or 1}, duration)
 		end
 	end
-	local function moveSelection(tab, animate)
+	moveSelection = function(tab, animate)
 		if not tab or not tab.Button.Parent then
 			return
 		end
 		local factor = math.max(scale.Scale, 0.1)
-		local y = (tab.Button.AbsolutePosition.Y - inner.AbsolutePosition.Y) / factor
+		local target = nil
 		selection.Visible = true
-		selection.Size = UDim2.new(1, 0, 0, tab.Button.AbsoluteSize.Y / factor)
-		if animate then
-			selectionBar.Size = UDim2.fromOffset(2, 6)
-			tween(selectionBar, {Size = UDim2.fromOffset(2, 16)}, 0.4, Enum.EasingStyle.Back)
-			tween(selection, {Position = UDim2.fromOffset(0, y)}, 0.3)
+		if horizontal() then
+			local x = (tab.Button.AbsolutePosition.X - inner.AbsolutePosition.X) / factor
+			selection.Size = UDim2.new(0, tab.Button.AbsoluteSize.X / factor, 1, 0)
+			target = UDim2.fromOffset(x, 0)
 		else
-			selection.Position = UDim2.fromOffset(0, y)
+			local y = (tab.Button.AbsolutePosition.Y - inner.AbsolutePosition.Y) / factor
+			selection.Size = UDim2.new(1, 0, 0, tab.Button.AbsoluteSize.Y / factor)
+			target = UDim2.fromOffset(0, y)
+		end
+		if animate then
+			if horizontal() then
+				selectionBar.Size = UDim2.fromOffset(6, 2)
+				tween(selectionBar, {Size = UDim2.fromOffset(16, 2)}, 0.4, Enum.EasingStyle.Back)
+			else
+				selectionBar.Size = UDim2.fromOffset(2, 6)
+				tween(selectionBar, {Size = UDim2.fromOffset(2, 16)}, 0.4, Enum.EasingStyle.Back)
+			end
+			tween(selection, {Position = target}, 0.3)
+		else
+			selection.Position = target
 		end
 	end
 	connect(inner:GetPropertyChangedSignal("AbsoluteSize"), function()
@@ -571,6 +661,8 @@ function Library:CreateWindow(options)
 				Parent = header,
 			})
 			bind(headerText, "TextColor3", "Muted")
+			table.insert(groupHeaders, header)
+			header.Visible = not horizontal()
 			table.insert(sideFade, {Instance = headerText, Property = "TextTransparency", Open = 0})
 			local mini = create("Frame", {
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -635,6 +727,7 @@ function Library:CreateWindow(options)
 				Parent = button,
 			})
 			bind(pill, "BackgroundColor3", "Accent")
+			tab.Pill = pill
 			round(pill, 4)
 			padding(pill, 6, 0, 6, 0)
 			local pillText = text({
@@ -732,6 +825,12 @@ function Library:CreateWindow(options)
 			window:SelectTab(tab)
 		end)
 		attachTip(button, tab.Title)
+		connect(label:GetPropertyChangedSignal("TextBounds"), function()
+			if horizontal() then
+				layoutTab(tab)
+			end
+		end)
+		layoutTab(tab)
 		table.insert(window.Tabs, tab)
 		if not window.Active then
 			window:SelectTab(tab)
