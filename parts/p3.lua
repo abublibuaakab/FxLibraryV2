@@ -227,17 +227,36 @@ function Library:Overlay(options)
 		ZIndex = 6,
 		Parent = bar,
 	})
-	local stats = text({
-		TextSize = 12,
-		TextColor3 = Theme.Muted,
-		Text = "",
-		Size = UDim2.fromOffset(0, 30),
-		AutomaticSize = Enum.AutomaticSize.X,
-		LayoutOrder = 3,
-		ZIndex = 6,
-		Parent = bar,
-	})
+	local items = {}
+	local function addItem(iconName, getter)
+		local holder = create("Frame", {
+			Size = UDim2.fromOffset(0, 30),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			LayoutOrder = 10 + #items,
+			ZIndex = 6,
+			Parent = bar,
+		})
+		local holderLayout = listLayout(holder, 5, Enum.FillDirection.Horizontal)
+		holderLayout.VerticalAlignment = Enum.VerticalAlignment.Center
+		local symbol = icon(holder, iconName, 13, "Accent", true)
+		symbol.LayoutOrder = 1
+		symbol.ZIndex = 6
+		local value = text({
+			TextSize = 12,
+			TextColor3 = Theme.Muted,
+			Text = "",
+			Size = UDim2.fromOffset(0, 30),
+			AutomaticSize = Enum.AutomaticSize.X,
+			LayoutOrder = 2,
+			ZIndex = 6,
+			Parent = holder,
+		})
+		table.insert(items, {Label = value, Getter = getter})
+		return holder
+	end
 	local frames = 0
+	local lastFps = 0
 	connect(RunService.RenderStepped, function()
 		frames = frames + 1
 	end)
@@ -247,18 +266,44 @@ function Library:Overlay(options)
 		end)
 		return ok and math.floor(value) or 0
 	end
+	local function refreshItems()
+		for index, item in ipairs(items) do
+			local ok, result = pcall(item.Getter)
+			item.Label.Text = ok and tostring(result) or ""
+		end
+	end
+	if showFps then
+		addItem("activity", function()
+			return lastFps .. " FPS"
+		end)
+	end
+	if showPing then
+		addItem("wifi", function()
+			return readPing() .. " ms"
+		end)
+	end
+	if options.Memory then
+		addItem("cpu", function()
+			return math.floor(Stats:GetTotalMemoryUsageMb()) .. " MB"
+		end)
+	end
+	if options.Players then
+		addItem("users", function()
+			return #Players:GetPlayers() .. "/" .. Players.MaxPlayers
+		end)
+	end
+	if options.Time then
+		addItem("clock", function()
+			return os.date("%H:%M")
+		end)
+	end
+	refreshItems()
 	task.spawn(function()
 		while bar.Parent do
 			task.wait(0.5)
-			local parts = {}
-			if showFps then
-				table.insert(parts, math.floor(frames * 2) .. " FPS")
-			end
-			if showPing then
-				table.insert(parts, readPing() .. " ms")
-			end
+			lastFps = math.floor(frames * 2)
 			frames = 0
-			stats.Text = table.concat(parts, "  |  ")
+			refreshItems()
 		end
 	end)
 	connect(bar.InputBegan, function(input)
@@ -277,6 +322,10 @@ function Library:Overlay(options)
 	end
 	function object:SetVisible(state)
 		bar.Visible = state
+	end
+	function object:AddItem(iconName, getter)
+		addItem(iconName, getter)
+		refreshItems()
 	end
 	function object:Destroy()
 		bar:Destroy()
