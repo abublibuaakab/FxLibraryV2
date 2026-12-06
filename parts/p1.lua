@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local CoreGui = game:GetService("CoreGui")
 local GuiService = game:GetService("GuiService")
 local Stats = game:GetService("Stats")
+local SoundService = game:GetService("SoundService")
 
 local iconSource = "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/refs/heads/main/source.lua"
 local fontFamily = "rbxasset://fonts/families/GothamSSm.json"
@@ -23,6 +24,8 @@ local Library = {
 	Touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled,
 	NotifyCorner = "TopRight",
 	ThemeName = "Champagne",
+	Sound = true,
+	PresetNames = {"Luxo", "Minimal", "Neon"},
 	FontName = "Gotham",
 	TitleFontName = "Merriweather",
 	FontNames = {"Gotham", "Montserrat", "Ubuntu", "Nunito", "Roboto", "Merriweather", "Oswald", "Code", "Arimo", "SourceSans"},
@@ -637,4 +640,52 @@ function Library:SetStyle(key, value)
 		style[key] = value
 	end
 	refreshAll()
+end
+
+local clickSound = nil
+
+function Library:Click()
+	if not Library.Sound then
+		return
+	end
+	pcall(function()
+		if not clickSound then
+			clickSound = Instance.new("Sound")
+			clickSound.SoundId = "rbxasset://sounds/electronicpingshort.wav"
+			clickSound.Volume = 0.2
+			clickSound.Parent = SoundService
+		end
+		SoundService:PlayLocalSound(clickSound)
+	end)
+end
+
+local presets = {
+	Luxo = {Theme = "Champagne", Body = "Gotham", Title = "Merriweather", Density = "Normal", Slider = "Diamond", Switch = "Square", Panel = 0},
+	Minimal = {Theme = "Platinum", Body = "Gotham", Title = "Gotham", Density = "Compact", Slider = "Bar", Switch = "Pill", Panel = 0},
+	Neon = {Theme = "Onyx", Accent = Color3.fromRGB(0, 230, 200), Body = "Code", Title = "Oswald", Density = "Normal", Slider = "Circle", Switch = "Pill", Panel = 0.2},
+}
+
+function Library:SetPreset(name)
+	local preset = presets[name]
+	if not preset then
+		return false
+	end
+	local style = Library.Style
+	local entry = densities[preset.Density]
+	style.Density = preset.Density
+	style.Gap = entry.Gap
+	style.Base = entry.Base
+	style.Slider = preset.Slider
+	style.Switch = preset.Switch
+	style.Panel = preset.Panel
+	for key, color in pairs(Themes[preset.Theme]) do
+		Theme[key] = color
+	end
+	Library.ThemeName = preset.Theme
+	if preset.Accent then
+		Theme.Accent = preset.Accent
+	end
+	Library:SetFont(preset.Body, preset.Title)
+	refreshAll()
+	return true
 end
