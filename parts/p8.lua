@@ -241,6 +241,7 @@
 			end
 		end)
 	end
+	extendWindow(window, {Scale = scale, Sidebar = sidebar, Content = content, Controls = controls, Options = options})
 	function window:AddSettingsTab(settingsOptions)
 		settingsOptions = settingsOptions or {}
 		local tab = window:AddTab({
@@ -430,6 +431,118 @@
 				window:SetTabPosition(positionKeys[value])
 			end,
 		})
+		local extras = tab:AddGroup({Title = "Extras", Icon = "sparkles"})
+		extras:AddToggle({
+			Title = "Particulas",
+			Default = options.Particles == true,
+			Flag = "FxParticles",
+			Callback = function(value)
+				window:SetParticles(value)
+			end,
+		})
+		extras:AddSlider({
+			Title = "Quantidade de particulas",
+			Min = 5,
+			Max = 40,
+			Step = 1,
+			Default = 24,
+			Flag = "FxParticleAmount",
+			Callback = function(value)
+				window:SetParticleAmount(value)
+			end,
+		})
+		extras:AddSlider({
+			Title = "Blur do jogo",
+			Min = 0,
+			Max = 30,
+			Step = 2,
+			Default = options.Blur or 0,
+			Flag = "FxBlur",
+			Callback = function(value)
+				window:SetBlur(value)
+			end,
+		})
+		if not touch then
+			extras:AddToggle({
+				Title = "Cursor customizado",
+				Default = options.Cursor == true,
+				Flag = "FxCursor",
+				Callback = function(value)
+					Library:Cursor(value)
+				end,
+			})
+		end
+		extras:AddToggle({
+			Title = "Mini janela ao esconder",
+			Description = "Vira uma pilula com FPS",
+			Default = options.Pill == true,
+			Flag = "FxPill",
+			Callback = function(value)
+				window:SetPill(value)
+			end,
+		})
+		extras:AddToggle({
+			Title = "Transicao de tema",
+			Default = true,
+			Flag = "FxTransition",
+			Callback = function(value)
+				Library.Transition = value
+			end,
+		})
+		local imageTheme = extras:AddInput({
+			Title = "Tema pela imagem",
+			Placeholder = "ID da imagem",
+			Persist = false,
+		})
+		extras:AddButton({
+			Title = "Aplicar cores da imagem",
+			Icon = "wand-sparkles",
+			Callback = function()
+				local ok = Library:ThemeFromImage(imageTheme:Get())
+				if ok then
+					accentPicker:Set(Theme.Accent, true)
+				end
+				Library:Notify({
+					Title = ok and "Tema aplicado" or "Falhou",
+					Content = ok and "Cor tirada da imagem" or "ID invalido ou executor sem EditableImage",
+					Type = ok and "Success" or "Error",
+					Duration = 3,
+				})
+			end,
+		})
+		extras:AddButton({
+			Title = "Paleta de comandos",
+			Description = "Ctrl+K",
+			Icon = "command",
+			Callback = function()
+				window:OpenPalette()
+			end,
+		})
+		extras:AddButton({
+			Title = "Tutorial",
+			Icon = "circle-help",
+			Callback = function()
+				window:Tutorial()
+			end,
+		})
+		extras:AddButton({
+			Title = "Desfazer",
+			Description = "Ctrl+Z",
+			Icon = "undo-2",
+			Callback = function()
+				Library:Undo()
+			end,
+		})
+		extras:AddButton({
+			Title = "Refazer",
+			Description = "Ctrl+Y",
+			Icon = "redo-2",
+			Callback = function()
+				Library:Redo()
+			end,
+		})
+		local logs = tab:AddGroup({Title = "Registro", Icon = "terminal"})
+		logs:AddConsole({Title = "Avisos e eventos", Height = 140})
 		local backdropGroup = tab:AddGroup({Title = "Fundo", Icon = "image"})
 		backdropGroup:AddInput({
 			Title = "ID da imagem",
@@ -722,6 +835,18 @@
 		end)
 	end
 	applySidebar(false)
+	if options.Particles then
+		window:SetParticles(true)
+	end
+	if options.Cursor then
+		Library:Cursor(true)
+	end
+	if options.Pill then
+		window:SetPill(true)
+	end
+	if options.Blur then
+		window.BlurSize = options.Blur
+	end
 	window:Toggle(true)
 	table.insert(Library.Windows, window)
 	return window
