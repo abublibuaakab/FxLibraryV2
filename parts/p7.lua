@@ -364,6 +364,40 @@ function Library:CreateWindow(options)
 	bind(userLabel, "TextColor3", "Muted")
 	table.insert(sideFade, {Instance = nameLabel, Property = "TextTransparency", Open = 0})
 	table.insert(sideFade, {Instance = userLabel, Property = "TextTransparency", Open = 0})
+	if options.Discord then
+		nameLabel.Size = UDim2.new(1, -96, 0, 16)
+		userLabel.Size = UDim2.new(1, -96, 0, 14)
+		local seal = create("TextButton", {
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -10, 0.5, 1),
+			Size = UDim2.fromOffset(28, 28),
+			AutoButtonColor = false,
+			Text = "",
+			BorderSizePixel = 0,
+			Parent = footer,
+		})
+		bind(seal, "BackgroundColor3", "Raised")
+		round(seal, 8)
+		local sealIcon = icon(seal, "message-circle", 14, "Accent")
+		sealIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		sealIcon.Position = UDim2.fromScale(0.5, 0.5)
+		table.insert(sideFade, {Instance = seal, Property = "BackgroundTransparency", Open = 0})
+		table.insert(sideFade, {Instance = sealIcon, Property = "ImageTransparency", Open = 0})
+		attachTip(seal, "Copiar link do Discord")
+		connect(seal.MouseButton1Click, function()
+			if not state.SidebarOpen then
+				return
+			end
+			Library:Click()
+			local copy = setclipboard or toclipboard
+			if copy then
+				copy(options.Discord)
+				Library:Notify({Title = "Copiado", Content = "Link do Discord copiado", Type = "Success", Duration = 3})
+			else
+				Library:Notify({Title = "Falhou", Content = "Executor sem suporte a copiar", Type = "Error", Duration = 3})
+			end
+		end)
+	end
 	if player then
 		task.spawn(function()
 			local ok, content = pcall(function()
@@ -384,9 +418,15 @@ function Library:CreateWindow(options)
 	bind(content, "BackgroundColor3", "Surface")
 	round(content, 10)
 	stroke(content, "Border")
+	local sheenSide = create("UIGradient", {Rotation = 45, Parent = sidebar})
+	local sheenContent = create("UIGradient", {Rotation = 45, Parent = content})
 	themed(function()
-		sidebar.BackgroundTransparency = Library.Style.Panel
-		content.BackgroundTransparency = Library.Style.Panel
+		local panel = Library.Style.Panel
+		sidebar.BackgroundTransparency = panel
+		content.BackgroundTransparency = panel
+		local far = panel > 0 and 0.25 or 0
+		sheenSide.Transparency = NumberSequence.new(0, far)
+		sheenContent.Transparency = NumberSequence.new(0, far)
 	end)
 	local searchHolder = create("Frame", {
 		Size = UDim2.new(1, 0, 0, 0),
@@ -438,6 +478,9 @@ function Library:CreateWindow(options)
 		local duration = animate and 0.18 or 0
 		tween(tab.Symbol, {ImageColor3 = active and Theme.Accent or Theme.Muted}, duration)
 		tween(tab.Label, {TextColor3 = active and Theme.Text or Theme.Muted}, duration)
+		if tab.Glow then
+			tween(tab.Glow, {BackgroundTransparency = active and 0.86 or 1}, duration)
+		end
 	end
 	local function moveSelection(tab, animate)
 		if not tab or not tab.Button.Parent then
@@ -448,6 +491,8 @@ function Library:CreateWindow(options)
 		selection.Visible = true
 		selection.Size = UDim2.new(1, 0, 0, tab.Button.AbsoluteSize.Y / factor)
 		if animate then
+			selectionBar.Size = UDim2.fromOffset(2, 6)
+			tween(selectionBar, {Size = UDim2.fromOffset(2, 16)}, 0.4, Enum.EasingStyle.Back)
 			tween(selection, {Position = UDim2.fromOffset(0, y)}, 0.3)
 		else
 			selection.Position = UDim2.fromOffset(0, y)
@@ -473,6 +518,7 @@ function Library:CreateWindow(options)
 		local previous = window.Active
 		window.Active = tab
 		if previous then
+			Library:Click()
 			previous.Canvas.Visible = false
 			paintTab(previous, false, true)
 		end
@@ -552,6 +598,17 @@ function Library:CreateWindow(options)
 		})
 		bind(button, "BackgroundColor3", "Hover")
 		round(button, 8)
+		local glow = create("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.new(0, 21, 0.5, 0),
+			Size = UDim2.fromOffset(30, 30),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Parent = button,
+		})
+		bind(glow, "BackgroundColor3", "Accent")
+		round(glow, 8)
+		tab.Glow = glow
 		local symbol = icon(button, tabOptions.Icon, 18, "Muted")
 		symbol.AnchorPoint = Vector2.new(0, 0.5)
 		symbol.Position = UDim2.new(0, 12, 0.5, 0)
@@ -628,10 +685,15 @@ function Library:CreateWindow(options)
 			Serif = true,
 			TextSize = 22,
 			Text = tab.Title,
-			Size = UDim2.new(1, 0, 0, 26),
+			TextColor3 = Color3.new(1, 1, 1),
+			Size = UDim2.fromOffset(0, 26),
+			AutomaticSize = Enum.AutomaticSize.X,
 			Parent = header,
 		})
-		bind(headerTitle, "TextColor3", "Text")
+		local titleGradient = create("UIGradient", {Rotation = 0, Parent = headerTitle})
+		themed(function()
+			titleGradient.Color = ColorSequence.new(Theme.Text, Theme.Accent)
+		end)
 		if hasDescription then
 			local headerDescription = text({
 				TextSize = 12,
