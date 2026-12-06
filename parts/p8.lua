@@ -72,6 +72,16 @@
 		state.SidebarOpen = open
 		applySidebar(true)
 	end
+	function window:SetCompactTabs(on)
+		window:SetSidebar(not on)
+	end
+	function window:SetTabPosition(position)
+		if position == "Left" or position == "Right" or position == "Top" or position == "Bottom" then
+			closePopup()
+			state.TabPos = position
+			applySidebar(true)
+		end
+	end
 	function window:SetFullscreen(on)
 		if on == state.Fullscreen then
 			return
@@ -398,6 +408,26 @@
 			Flag = "FxSound",
 			Callback = function(value)
 				Library.Sound = value
+			end,
+		})
+		local tabsGroup = tab:AddGroup({Title = "Abas", Icon = "panel-left"})
+		local positionKeys = {Esquerda = "Left", Direita = "Right", Cima = "Top", Baixo = "Bottom"}
+		tabsGroup:AddToggle({
+			Title = "Abas compactas",
+			Description = "So os icones, sem o nome",
+			Default = not state.SidebarOpen,
+			Flag = "FxCompactTabs",
+			Callback = function(value)
+				window:SetCompactTabs(value)
+			end,
+		})
+		tabsGroup:AddSegmented({
+			Title = "Posicao das abas",
+			Values = {"Esquerda", "Direita", "Cima", "Baixo"},
+			Default = labelOf(positionKeys, state.TabPos, "Esquerda"),
+			Flag = "FxTabPosition",
+			Callback = function(value)
+				window:SetTabPosition(positionKeys[value])
 			end,
 		})
 		local backdropGroup = tab:AddGroup({Title = "Fundo", Icon = "image"})
