@@ -110,11 +110,18 @@ local function rowText(row, title, description, reserve, height, options)
 end
 
 local function hover(row, target)
+	local line = row:FindFirstChildOfClass("UIStroke")
 	connect(target.MouseEnter, function()
 		tween(row, {BackgroundColor3 = Theme.Hover}, 0.15)
+		if line then
+			tween(line, {Color = Theme.Accent}, 0.15)
+		end
 	end)
 	connect(target.MouseLeave, function()
 		tween(row, {BackgroundColor3 = Theme.Raised}, 0.15)
+		if line then
+			tween(line, {Color = Theme.Border}, 0.15)
+		end
 	end)
 end
 
@@ -513,6 +520,7 @@ function tabMethods:AddToggle(options)
 	element.Value = options.Default and true or false
 	render(false)
 	connect(hit.MouseButton1Click, function()
+		Library:Click()
 		element:Set(not element.Value)
 	end)
 	local subOffset = 62
