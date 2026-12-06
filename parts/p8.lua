@@ -307,6 +307,31 @@
 			return fallback
 		end
 		local look2 = tab:AddGroup({Title = "Estilo", Icon = "sliders-horizontal"})
+		look2:AddSegmented({
+			Title = "Preset",
+			Values = Library.PresetNames,
+			Default = "Luxo",
+			Persist = false,
+			Callback = function(value)
+				if not Library:SetPreset(value) then
+					return
+				end
+				local function sync(flag, shown)
+					local found = Library.Elements[flag]
+					if found then
+						found:Set(shown, true)
+					end
+				end
+				sync("FxTheme", Library.ThemeName)
+				accentPicker:Set(Theme.Accent, true)
+				sync("FxFont", Library.FontName)
+				sync("FxTitleFont", Library.TitleFontName)
+				sync("FxDensity", labelOf(densityKeys, Library.Style.Density, "Normal"))
+				sync("FxSliderShape", labelOf(sliderKeys, Library.Style.Slider, "Losango"))
+				sync("FxSwitchShape", labelOf(switchKeys, Library.Style.Switch, "Quadrado"))
+				sync("FxPanel", math.floor(Library.Style.Panel * 100 + 0.5))
+			end,
+		})
 		look2:AddDropdown({
 			Title = "Fonte do texto",
 			Values = Library.FontNames,
@@ -365,6 +390,14 @@
 			Flag = "FxSwitchShape",
 			Callback = function(value)
 				Library:SetStyle("Switch", switchKeys[value])
+			end,
+		})
+		look2:AddToggle({
+			Title = "Sons da interface",
+			Default = Library.Sound,
+			Flag = "FxSound",
+			Callback = function(value)
+				Library.Sound = value
 			end,
 		})
 		local backdropGroup = tab:AddGroup({Title = "Fundo", Icon = "image"})
@@ -632,7 +665,25 @@
 		})
 		bind(splashFill, "BackgroundColor3", "Accent")
 		round(splashFill, 1)
+		local shine = create("Frame", {
+			Size = UDim2.new(0, 70, 1, 0),
+			Position = UDim2.new(0, -90, 0, 0),
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderSizePixel = 0,
+			ZIndex = 63,
+			Parent = splash,
+		})
+		create("UIGradient", {
+			Rotation = 20,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 1),
+				NumberSequenceKeypoint.new(0.5, 0.85),
+				NumberSequenceKeypoint.new(1, 1),
+			}),
+			Parent = shine,
+		})
 		task.spawn(function()
+			tween(shine, {Position = UDim2.new(1, 20, 0, 0)}, duration + 0.1, Enum.EasingStyle.Quad)
 			tween(splashFill, {Size = UDim2.fromScale(1, 1)}, duration, Enum.EasingStyle.Quad)
 			task.wait(duration + 0.1)
 			tween(splash, {GroupTransparency = 1}, 0.4)
