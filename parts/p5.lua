@@ -425,3 +425,182 @@ function tabMethods:AddStat(options)
 	end
 	return element
 end
+
+function tabMethods:AddPreview(options)
+	options = options or {}
+	local boxHeight = options.Height or 150
+	local height = 40 + boxHeight + 12
+	local row = newRow(self, height, options.Title, options)
+	rowText(row, options.Title or "Preview", nil, 28, 40, options)
+	local box = create("Frame", {
+		Position = UDim2.fromOffset(14, 40),
+		Size = UDim2.new(1, -28, 0, boxHeight),
+		BorderSizePixel = 0,
+		ClipsDescendants = true,
+		Parent = row,
+	})
+	bind(box, "BackgroundColor3", "Surface")
+	round(box, 8)
+	stroke(box, "Border")
+	local image = create("ImageLabel", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ScaleType = Enum.ScaleType.Fit,
+		Visible = false,
+		Parent = box,
+	})
+	local view = create("ViewportFrame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Ambient = Color3.fromRGB(170, 170, 170),
+		LightColor = Color3.fromRGB(210, 210, 210),
+		Visible = false,
+		Parent = box,
+	})
+	local camera = create("Camera", {FieldOfView = 40, Parent = view})
+	view.CurrentCamera = camera
+	local current = nil
+	local spin = options.Spin ~= false
+	local dragging = false
+	local angle = 0.6
+	local center = Vector3.zero
+	local radius = 4
+	local function layoutBoth()
+		if image.Visible and view.Visible then
+			image.Size = UDim2.new(0.5, 0, 1, 0)
+			view.Size = UDim2.new(0.5, 0, 1, 0)
+			view.Position = UDim2.fromScale(0.5, 0)
+		else
+			image.Size = UDim2.fromScale(1, 1)
+			view.Size = UDim2.fromScale(1, 1)
+			view.Position = UDim2.new()
+		end
+	end
+	local function assignImage(value)
+		if value == nil or value == "" then
+			image.Visible = false
+			image.Image = ""
+			layoutBoth()
+			return
+		end
+		image.ImageRectSize = Vector2.zero
+		image.ImageRectOffset = Vector2.zero
+		local source = tostring(value)
+		if string.match(source, "^%d+$") then
+			image.Image = "rbxassetid://" .. source
+		elseif string.find(source, "rbx", 1, true) or string.find(source, "http", 1, true) then
+			image.Image = source
+		elseif not applyIcon(image, source) then
+			image.Image = source
+		end
+		image.Visible = true
+		layoutBoth()
+	end
+	local loadSource = nil
+	loadSource = function(source)
+		if typeof(source) == "Instance" then
+			local archivable = source.Archivable
+			source.Archivable = true
+			local copy = source:Clone()
+			source.Archivable = archivable
+			return copy
+		end
+		if source == "Player" then
+			local character = Players.LocalPlayer and Players.LocalPlayer.Character
+			if character then
+				return loadSource(character)
+			end
+			return nil
+		end
+		local identifier = tostring(source)
+		if string.match(identifier, "^%d+$") then
+			identifier = "rbxassetid://" .. identifier
+		end
+		local ok, result = pcall(function()
+			return game:GetObjects(identifier)[1]
+		end)
+		if ok then
+			return result
+		end
+		return nil
+	end
+	local function assignModel(source)
+		if current then
+			current:Destroy()
+			current = nil
+		end
+		if source == nil or source == "" then
+			view.Visible = false
+			layoutBoth()
+			return
+		end
+		local object = loadSource(source)
+		if not object then
+			view.Visible = false
+			layoutBoth()
+			return
+		end
+		local model = object
+		if not object:IsA("Model") then
+			model = Instance.new("Model")
+			object.Parent = model
+		end
+		for index, item in ipairs(model:GetDescendants()) do
+			if item:IsA("BaseScript") then
+				item:Destroy()
+			end
+		end
+		model.Parent = view
+		current = model
+		local ok, boxCFrame, boxSize = pcall(function()
+			return model:GetBoundingBox()
+		end)
+		if ok then
+			center = boxCFrame.Position
+			radius = math.max(boxSize.Magnitude / 2, 0.5)
+		end
+		view.Visible = true
+		layoutBoth()
+	end
+	connect(RunService.RenderStepped, function(delta)
+		if not current or not view.Visible or not view:IsDescendantOf(game) then
+			return
+		end
+		if spin and not dragging then
+			angle = angle + delta * 0.9
+		end
+		local distance = radius / math.tan(math.rad(camera.FieldOfView / 2)) * 1.15
+		local eye = center + Vector3.new(math.sin(angle) * distance, radius * 0.3, math.cos(angle) * distance)
+		camera.CFrame = CFrame.lookAt(eye, center)
+	end)
+	connect(box.InputBegan, function(input)
+		if pressed(input) and current then
+			dragging = true
+			self.Scroller.ScrollingEnabled = false
+			local last = nil
+			drag(input, function(position)
+				if last then
+					angle = angle - (position.X - last.X) * 0.02
+				end
+				last = position
+			end, function()
+				dragging = false
+				self.Scroller.ScrollingEnabled = true
+			end)
+		end
+	end)
+	assignImage(options.Image)
+	assignModel(options.Model)
+	return {
+		SetImage = function(self2, value)
+			assignImage(value)
+		end,
+		SetModel = function(self2, value)
+			assignModel(value)
+		end,
+		SetSpin = function(self2, value)
+			spin = value and true or false
+		end,
+		Row = row,
+	}
+end
