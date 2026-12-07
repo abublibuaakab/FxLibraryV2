@@ -7,7 +7,6 @@ function Library:Demo(options)
 		Size = Vector2.new(700, 460),
 		ConfigFolder = "FxDemo",
 		Discord = options.Discord,
-		Particles = true,
 		Tutorial = options.Tutorial,
 	})
 	local home = window:AddTab({Title = "Inicio", Icon = "house", Group = "Geral"})
@@ -29,8 +28,8 @@ function Library:Demo(options)
 	home:AddToggle({Title = "Interruptor", Description = "Troque o formato nos Ajustes", Default = true, Flag = "DemoToggle"})
 	home:AddSlider({Title = "Controle", Min = 0, Max = 100, Default = 40, Suffix = "%", Flag = "DemoSlider"})
 	home:AddSegmented({Title = "Modo", Values = {"Suave", "Normal", "Forte"}, Default = "Normal", Flag = "DemoMode"})
-	home:AddDropdown({Title = "Lista", Values = {"Ouro", "Prata", "Bronze"}, Default = "Ouro", Flag = "DemoList"})
-	home:AddColorPicker({Title = "Cor", Default = Color3.fromRGB(201, 168, 106), Flag = "DemoColor"})
+	home:AddDropdown({Title = "Lista", Values = {"Vermelho", "Grafite", "Branco"}, Default = "Vermelho", Flag = "DemoList"})
+	home:AddColorPicker({Title = "Cor", Default = Color3.fromRGB(224, 27, 36), Flag = "DemoColor"})
 	home:AddInput({Title = "Campo", Placeholder = "Digite aqui", Flag = "DemoInput"})
 	home:AddKeybind({Title = "Atalho", Default = Enum.KeyCode.F, Flag = "DemoKey"})
 	home:AddProgress({Title = "Progresso", Default = 65, Flag = "DemoProgress"})
