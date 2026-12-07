@@ -322,6 +322,9 @@
 		local densityKeys = {Compacta = "Compact", Normal = "Normal", Ampla = "Wide"}
 		local sliderKeys = {Losango = "Diamond", Circulo = "Circle", Quadrado = "Square", Capsula = "Pill", Barra = "Bar"}
 		local switchKeys = {Quadrado = "Square", Capsula = "Pill", Check = "Check"}
+		local cornerKeys = {Retos = "Sharp", Suaves = "Soft"}
+		local markKeys = {Barra = "Bar", Losango = "Diamond"}
+		local motionKeys = {Seca = "Seco", Suave = "Suave"}
 		local function labelOf(map, key, fallback)
 			for label, value in pairs(map) do
 				if value == key then
@@ -345,12 +348,15 @@
 			sync("FxSliderShape", labelOf(sliderKeys, Library.Style.Slider, "Losango"))
 			sync("FxSwitchShape", labelOf(switchKeys, Library.Style.Switch, "Quadrado"))
 			sync("FxPanel", math.floor(Library.Style.Panel * 100 + 0.5))
+			sync("FxCorner", labelOf(cornerKeys, Library.Style.Corner, "Retos"))
+			sync("FxMark", labelOf(markKeys, Library.Style.Mark, "Barra"))
+			sync("FxMotion", labelOf(motionKeys, Library.Style.Motion, "Seca"))
 		end
 		local look2 = tab:AddGroup({Title = "Estilo", Icon = "sliders-horizontal"})
 		look2:AddSegmented({
 			Title = "Preset",
 			Values = Library.PresetNames,
-			Default = "Luxo",
+			Default = "Agressivo",
 			Persist = false,
 			Callback = function(value)
 				if not Library:SetPreset(value) then
@@ -417,6 +423,58 @@
 			Flag = "FxSwitchShape",
 			Callback = function(value)
 				Library:SetStyle("Switch", switchKeys[value])
+			end,
+		})
+		look2:AddSegmented({
+			Title = "Cantos",
+			Values = {"Retos", "Suaves"},
+			Default = labelOf(cornerKeys, Library.Style.Corner, "Retos"),
+			Flag = "FxCorner",
+			Callback = function(value)
+				Library:SetStyle("Corner", cornerKeys[value])
+			end,
+		})
+		look2:AddSegmented({
+			Title = "Marcador",
+			Values = {"Barra", "Losango"},
+			Default = labelOf(markKeys, Library.Style.Mark, "Barra"),
+			Flag = "FxMark",
+			Callback = function(value)
+				Library:SetStyle("Mark", markKeys[value])
+			end,
+		})
+		look2:AddSegmented({
+			Title = "Animacao",
+			Values = {"Seca", "Suave"},
+			Default = labelOf(motionKeys, Library.Style.Motion, "Seca"),
+			Flag = "FxMotion",
+			Callback = function(value)
+				Library:SetStyle("Motion", motionKeys[value])
+			end,
+		})
+		look2:AddToggle({
+			Title = "Grade de fundo",
+			Default = Library.Style.Grid,
+			Flag = "FxGrid",
+			Callback = function(value)
+				Library:SetStyle("Grid", value)
+			end,
+		})
+		look2:AddToggle({
+			Title = "Scan ao abrir",
+			Default = Library.Style.Scan,
+			Flag = "FxScan",
+			Callback = function(value)
+				Library:SetStyle("Scan", value)
+			end,
+		})
+		look2:AddToggle({
+			Title = "Efeito glitch",
+			Description = "Ao trocar de tema e ao dar erro",
+			Default = Library.Style.Glitch,
+			Flag = "FxGlitch",
+			Callback = function(value)
+				Library:SetStyle("Glitch", value)
 			end,
 		})
 		look2:AddToggle({
@@ -506,6 +564,24 @@
 				Library.Transition = value
 			end,
 		})
+		extras:AddToggle({
+			Title = "Barra de status",
+			Description = "FPS, ping e hora abaixo da janela",
+			Default = false,
+			Flag = "FxStatusBar",
+			Callback = function(value)
+				window:SetStatusBar(value)
+			end,
+		})
+		extras:AddToggle({
+			Title = "Modo streamer",
+			Description = "Esconde o nome e apaga a cor forte",
+			Default = false,
+			Persist = false,
+			Callback = function(value)
+				Library:Streamer(value)
+			end,
+		})
 		local imageTheme = extras:AddInput({
 			Title = "Tema pela imagem",
 			Placeholder = "ID da imagem",
@@ -563,7 +639,7 @@
 		look2:AddToggle({
 			Title = "Gradiente nos acentos",
 			Description = "Brilho suave nas barras e controles",
-			Default = true,
+			Default = false,
 			Flag = "FxGradient",
 			Callback = function(value)
 				Library:SetGradient(value)
@@ -666,6 +742,19 @@
 				end,
 			})
 		end
+		if not touch then
+			controlsGroup:AddKeybind({
+				Title = "Modo panico",
+				Description = "Esconde tudo na hora",
+				Default = Library.PanicKey,
+				Flag = "FxPanicKey",
+				Changed = function(key)
+					if key then
+						Library.PanicKey = key
+					end
+				end,
+			})
+		end
 		controlsGroup:AddButton({
 			Title = "Buscar opcoes",
 			Description = "Abre a barra de busca no topo",
@@ -679,6 +768,45 @@
 			Icon = "bell",
 			Callback = function()
 				Library:Notify({Title = "Fx Library", Content = "Aviso de teste.", Type = "Success", Duration = 3})
+			end,
+		})
+		local hotkeys = behave:AddGroup({Title = "Atalhos rapidos", Icon = "zap"})
+		local toggleList = window:ListToggles()
+		local function toggleNames(list)
+			local names = {}
+			for index, entry in ipairs(list) do
+				table.insert(names, entry.Name)
+			end
+			return names
+		end
+		local chosen = nil
+		local choice = hotkeys:AddDropdown({
+			Title = "Opcao",
+			Values = toggleNames(toggleList),
+			Persist = false,
+			Callback = function(value)
+				chosen = nil
+				for index, entry in ipairs(toggleList) do
+					if entry.Name == value then
+						chosen = entry
+					end
+				end
+			end,
+		})
+		hotkeys:AddKeybind({
+			Title = "Tecla do atalho",
+			Description = "Escolha a opcao acima e aperte a tecla",
+			Persist = false,
+			Changed = function(key)
+				window:SetHotkey(chosen, key)
+			end,
+		})
+		hotkeys:AddButton({
+			Title = "Atualizar lista",
+			Icon = "refresh-cw",
+			Callback = function()
+				toggleList = window:ListToggles()
+				choice:SetValues(toggleNames(toggleList), true)
 			end,
 		})
 		local configs = system:AddGroup({Title = "Configuracoes", Icon = "save"})
