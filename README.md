@@ -29,10 +29,16 @@ Metodos da janela: SetBackground, SetBackgroundOpacity, SetBackgroundFit, Select
 - Blur do jogo atras da janela: `Window:SetBlur(0 a 30)`
 - Mini janela: `Window:SetPill(true)` vira uma pilula com FPS ao esconder
 - Tutorial guiado: `Tutorial = true` mostra uma vez, ou `Window:Tutorial()`
+- Modo atmosfera: `Window:SetAtmosphere(true)` liga particulas e paineis translucidos
+- Abas pequenas viram so icones sozinhas em telas estreitas
+- Busca sem resultado mostra a mensagem Nada encontrado
+- Ajustes vem em tres abas: Ajustes, Comportamento e Sistema
 
 ## Componentes
 
 AddSection, AddDivider, AddLabel, AddParagraph, AddButton, AddToggle, AddSlider, AddProgress, AddInput, AddTextArea, AddKeybind, AddColorPicker, AddDropdown, AddList, AddImage, AddGroup, AddSegmented, AddStat, AddPreview, AddGraph, AddMinimap, AddConsole.
+
+Qualquer componente aceita `Symbol = "icone"` para mostrar um icone Lucide ao lado do titulo.
 
 Todo componente aceita Title, Description, Tooltip, Badge, Flag e Callback. Toggles aceitam `toggle:AddKeybind{}` e `toggle:AddColorPicker{}`.
 
@@ -67,6 +73,10 @@ O console mostra tambem todos os avisos de `Fx:Notify`.
 - Fonte: `Fx:SetFont(texto, titulos)` com Gotham, Montserrat, Ubuntu, Nunito, Roboto, Merriweather, Oswald, Code, Arimo ou SourceSans
 - Estilo: `Fx:SetStyle("Density", "Compact" ou "Normal" ou "Wide")`, `Fx:SetStyle("Scale", 80 a 120)`, `Fx:SetStyle("Panel", 0 a 90)`, `Fx:SetStyle("Slider", "Diamond" ou "Circle" ou "Square" ou "Pill" ou "Bar")`, `Fx:SetStyle("Switch", "Square" ou "Pill" ou "Check")`
 - Presets: `Fx:SetPreset("Luxo" ou "Minimal" ou "Neon")`
+- Gradiente nos acentos: `Fx:SetGradient(true)` ou `false`
+- Perfis visuais: `Fx:SaveProfile(nome)`, `Fx:LoadProfile(nome)`, `Fx:ListProfiles()`
+- Restaurar padrao: `Fx:ResetAll()` volta todas as opcoes ao valor inicial
+- Demo pronta: `Fx:Demo()` abre uma janela de exemplo com tudo
 - Sons: `Fx.Sound = false` desliga os cliques da interface
 - Cursor: `Fx:Cursor(true)` troca o cursor por um losango com rastro (so PC)
 - Blur: `Fx:Blur(0 a 56)`
