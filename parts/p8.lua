@@ -244,11 +244,24 @@
 	extendWindow(window, {Scale = scale, Sidebar = sidebar, Content = content, Controls = controls, Options = options})
 	function window:AddSettingsTab(settingsOptions)
 		settingsOptions = settingsOptions or {}
+		local settingsGroup = settingsOptions.Group or "Ajustes"
 		local tab = window:AddTab({
 			Title = settingsOptions.Title or "Ajustes",
 			Icon = settingsOptions.Icon or "settings",
-			Group = settingsOptions.Group,
-			Description = "Aparencia, atalhos e configuracoes salvas",
+			Group = settingsGroup,
+			Description = "Aparencia, fundo e estilo",
+		})
+		local behave = window:AddTab({
+			Title = "Comportamento",
+			Icon = "sliders-horizontal",
+			Group = settingsGroup,
+			Description = "Abas, atalhos e extras",
+		})
+		local system = window:AddTab({
+			Title = "Sistema",
+			Icon = "database",
+			Group = settingsGroup,
+			Description = "Configuracoes salvas, registro e sessao",
 		})
 		local look = tab:AddGroup({Title = "Aparencia", Icon = "palette"})
 		local accentPicker = nil
@@ -317,6 +330,22 @@
 			end
 			return fallback
 		end
+		local function syncAll()
+			local function sync(flag, shown)
+				local found = Library.Elements[flag]
+				if found then
+					found:Set(shown, true)
+				end
+			end
+			sync("FxTheme", Library.ThemeName)
+			accentPicker:Set(Theme.Accent, true)
+			sync("FxFont", Library.FontName)
+			sync("FxTitleFont", Library.TitleFontName)
+			sync("FxDensity", labelOf(densityKeys, Library.Style.Density, "Normal"))
+			sync("FxSliderShape", labelOf(sliderKeys, Library.Style.Slider, "Losango"))
+			sync("FxSwitchShape", labelOf(switchKeys, Library.Style.Switch, "Quadrado"))
+			sync("FxPanel", math.floor(Library.Style.Panel * 100 + 0.5))
+		end
 		local look2 = tab:AddGroup({Title = "Estilo", Icon = "sliders-horizontal"})
 		look2:AddSegmented({
 			Title = "Preset",
@@ -327,20 +356,7 @@
 				if not Library:SetPreset(value) then
 					return
 				end
-				local function sync(flag, shown)
-					local found = Library.Elements[flag]
-					if found then
-						found:Set(shown, true)
-					end
-				end
-				sync("FxTheme", Library.ThemeName)
-				accentPicker:Set(Theme.Accent, true)
-				sync("FxFont", Library.FontName)
-				sync("FxTitleFont", Library.TitleFontName)
-				sync("FxDensity", labelOf(densityKeys, Library.Style.Density, "Normal"))
-				sync("FxSliderShape", labelOf(sliderKeys, Library.Style.Slider, "Losango"))
-				sync("FxSwitchShape", labelOf(switchKeys, Library.Style.Switch, "Quadrado"))
-				sync("FxPanel", math.floor(Library.Style.Panel * 100 + 0.5))
+				syncAll()
 			end,
 		})
 		look2:AddDropdown({
@@ -411,7 +427,7 @@
 				Library.Sound = value
 			end,
 		})
-		local tabsGroup = tab:AddGroup({Title = "Abas", Icon = "panel-left"})
+		local tabsGroup = behave:AddGroup({Title = "Abas", Icon = "panel-left"})
 		local positionKeys = {Esquerda = "Left", Direita = "Right", Cima = "Top", Baixo = "Bottom"}
 		tabsGroup:AddToggle({
 			Title = "Abas compactas",
@@ -431,13 +447,14 @@
 				window:SetTabPosition(positionKeys[value])
 			end,
 		})
-		local extras = tab:AddGroup({Title = "Extras", Icon = "sparkles"})
+		local extras = behave:AddGroup({Title = "Extras", Icon = "sparkles"})
 		extras:AddToggle({
-			Title = "Particulas",
+			Title = "Modo atmosfera",
+			Description = "Particulas e paineis translucidos",
 			Default = options.Particles == true,
-			Flag = "FxParticles",
+			Flag = "FxAtmosphere",
 			Callback = function(value)
-				window:SetParticles(value)
+				window:SetAtmosphere(value)
 			end,
 		})
 		extras:AddSlider({
@@ -541,8 +558,54 @@
 				Library:Redo()
 			end,
 		})
-		local logs = tab:AddGroup({Title = "Registro", Icon = "terminal"})
+		local logs = system:AddGroup({Title = "Registro", Icon = "terminal"})
 		logs:AddConsole({Title = "Avisos e eventos", Height = 140})
+		look2:AddToggle({
+			Title = "Gradiente nos acentos",
+			Description = "Brilho suave nas barras e controles",
+			Default = true,
+			Flag = "FxGradient",
+			Callback = function(value)
+				Library:SetGradient(value)
+			end,
+		})
+		local profiles = tab:AddGroup({Title = "Perfis", Icon = "bookmark"})
+		local profileName = profiles:AddInput({
+			Title = "Nome do perfil",
+			Placeholder = "meu perfil",
+			Persist = false,
+		})
+		local profileList = profiles:AddDropdown({
+			Title = "Perfis salvos",
+			Values = Library:ListProfiles(),
+			Persist = false,
+			Callback = function(value)
+				if value then
+					profileName:Set(value, true)
+				end
+			end,
+		})
+		profiles:AddButton({
+			Title = "Salvar perfil",
+			Description = "Tema, cor, fontes e formas atuais",
+			Icon = "save",
+			Callback = function()
+				local ok = Library:SaveProfile(profileName:Get())
+				profileList:SetValues(Library:ListProfiles(), true)
+				Library:Notify({Title = ok and "Perfil salvo" or "Falhou", Content = ok and profileName:Get() or "Digite um nome e use um executor com arquivos", Type = ok and "Success" or "Error", Duration = 3})
+			end,
+		})
+		profiles:AddButton({
+			Title = "Carregar perfil",
+			Icon = "download",
+			Callback = function()
+				local ok = Library:LoadProfile(profileName:Get())
+				if ok then
+					syncAll()
+				end
+				Library:Notify({Title = ok and "Perfil aplicado" or "Falhou", Content = ok and profileName:Get() or "Perfil nao encontrado", Type = ok and "Success" or "Error", Duration = 3})
+			end,
+		})
 		local backdropGroup = tab:AddGroup({Title = "Fundo", Icon = "image"})
 		backdropGroup:AddInput({
 			Title = "ID da imagem",
@@ -590,7 +653,7 @@
 				window:SetBackgroundFit(value)
 			end,
 		})
-		local controlsGroup = tab:AddGroup({Title = "Atalhos", Icon = "keyboard"})
+		local controlsGroup = behave:AddGroup({Title = "Atalhos", Icon = "keyboard"})
 		if not touch then
 			controlsGroup:AddKeybind({
 				Title = "Abrir e fechar a janela",
@@ -618,7 +681,7 @@
 				Library:Notify({Title = "Fx Library", Content = "Aviso de teste.", Type = "Success", Duration = 3})
 			end,
 		})
-		local configs = tab:AddGroup({Title = "Configuracoes", Icon = "save"})
+		local configs = system:AddGroup({Title = "Configuracoes", Icon = "save"})
 		local nameInput = configs:AddInput({
 			Title = "Nome da config",
 			Placeholder = "padrao",
@@ -721,7 +784,7 @@
 			end,
 		})
 		if options.Discord then
-			local community = tab:AddGroup({Title = "Comunidade", Icon = "message-circle"})
+			local community = system:AddGroup({Title = "Comunidade", Icon = "message-circle"})
 			community:AddButton({
 				Title = "Copiar link do Discord",
 				Description = options.Discord,
@@ -737,7 +800,25 @@
 				end,
 			})
 		end
-		local session = tab:AddGroup({Title = "Sessao", Icon = "power"})
+		local session = system:AddGroup({Title = "Sessao", Icon = "power"})
+		session:AddButton({
+			Title = "Restaurar tudo ao padrao",
+			Description = "Volta todas as opcoes ao valor inicial",
+			Icon = "rotate-ccw",
+			Callback = function()
+				Library:Dialog({
+					Title = "Restaurar padrao",
+					Content = "Todas as opcoes voltam ao valor inicial.",
+					Confirm = "Restaurar",
+					Icon = "rotate-ccw",
+					Callback = function(result)
+						if result then
+							Library:ResetAll()
+						end
+					end,
+				})
+			end,
+		})
 		session:AddButton({
 			Title = "Descarregar interface",
 			Description = "Remove a janela e desconecta todos os eventos",
