@@ -107,6 +107,9 @@ function Library:LoadProfile(name)
 	Library:SetStyle("Panel", (style.Panel or 0) * 100)
 	Library:SetStyle("Slider", style.Slider)
 	Library:SetStyle("Switch", style.Switch)
+	Library:SetStyle("Corner", style.Corner)
+	Library:SetStyle("Mark", style.Mark)
+	Library:SetStyle("Motion", style.Motion)
 	return true
 end
 
@@ -226,8 +229,19 @@ extendWindow = function(window, context)
 				if tab then
 					for index, item in ipairs(tab.Items) do
 						local glow = item.Glow
-						if glow then
-							local frame = item.Frame
+						local frame = item.Frame
+						local line = frame:FindFirstChildOfClass("UIStroke")
+						if Library.Style.Corner == "Sharp" and line then
+							if frame.Visible and inside(position, frame) then
+								if not item.LineOn then
+									item.LineOn = true
+									tween(line, {Color = Theme.Accent}, 0.1)
+								end
+							elseif item.LineOn then
+								item.LineOn = false
+								tween(line, {Color = Theme.Border}, 0.15)
+							end
+						elseif glow then
 							if frame.Visible and inside(position, frame) then
 								glow.Position = UDim2.fromOffset((position.X - frame.AbsolutePosition.X) / factor, (position.Y - frame.AbsolutePosition.Y) / factor)
 								if not item.GlowOn then
