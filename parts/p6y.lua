@@ -86,8 +86,8 @@ local function extendWindow(window, context)
 	window.Favorites = {}
 	window.Secondary = nil
 	window.BlurSize = 0
-	function window:AddCommand(title, iconName, run)
-		table.insert(window.Commands, {Title = title, Icon = iconName, Run = run})
+	function window:AddCommand(title, iconName, run, key)
+		table.insert(window.Commands, {Title = title, Icon = iconName, Run = run, Key = key})
 	end
 	local particles = makeParticles(main)
 	function window:SetParticles(on)
@@ -582,7 +582,7 @@ local function extendWindow(window, context)
 	local function collect()
 		local list = {}
 		for index, command in ipairs(window.Commands) do
-			table.insert(list, {Title = command.Title, Hint = "Comando", Icon = command.Icon or "terminal", Run = command.Run, Key = string.lower(command.Title)})
+			table.insert(list, {Title = command.Title, Hint = command.Key or "Comando", Icon = command.Icon or "terminal", Run = command.Run, Key = string.lower(command.Title)})
 		end
 		for index, tab in ipairs(window.Tabs) do
 			table.insert(list, {Title = tab.Title, Hint = "Aba", Icon = "panel-left", Key = string.lower(tab.Title), Run = function()
@@ -784,7 +784,7 @@ local function extendWindow(window, context)
 								end
 							end
 							local element = findElement(item)
-							if element and element.Get then
+							if element and element.Type == "Toggle" then
 								table.insert(entries, {Title = "Soltar na tela", Icon = "move", Run = function()
 									floatElement(element, item.Title, tab, item)
 								end})
@@ -804,8 +804,10 @@ local function extendWindow(window, context)
 			openMenuAt(input.Position)
 		elseif input.UserInputType == Enum.UserInputType.Touch then
 			local origin = input.Position
+			local scroller = window.Active and window.Active.Scroller
+			local startCanvas = scroller and scroller.CanvasPosition
 			task.delay(0.55, function()
-				if input.UserInputState ~= Enum.UserInputState.End and (input.Position - origin).Magnitude < 8 then
+				if input.UserInputState ~= Enum.UserInputState.End and (input.Position - origin).Magnitude < 8 and (not scroller or scroller.CanvasPosition == startCanvas) then
 					openMenuAt(input.Position)
 				end
 			end)
@@ -820,13 +822,22 @@ local function extendWindow(window, context)
 		}
 		local layer = create("Frame", {
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = Color3.new(0, 0, 0),
-			BackgroundTransparency = 0.75,
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			Active = true,
 			ZIndex = 50,
 			Parent = main,
 		})
+		local dims = {}
+		for index = 1, 4 do
+			dims[index] = create("Frame", {
+				BackgroundColor3 = Color3.new(0, 0, 0),
+				BackgroundTransparency = 0.4,
+				BorderSizePixel = 0,
+				ZIndex = 50,
+				Parent = layer,
+			})
+		end
 		local frame = create("Frame", {
 			Size = UDim2.fromOffset(10, 10),
 			BackgroundTransparency = 1,
@@ -938,7 +949,16 @@ local function extendWindow(window, context)
 			local factor = math.max(scale.Scale, 0.1)
 			local origin = (step.Target.AbsolutePosition - main.AbsolutePosition) / factor
 			local size = step.Target.AbsoluteSize / factor
-			tween(frame, {Position = UDim2.fromOffset(origin.X - 3, origin.Y - 3), Size = UDim2.fromOffset(size.X + 6, size.Y + 6)}, 0.3)
+			local hx = origin.X - 3
+			local hy = origin.Y - 3
+			local hw = size.X + 6
+			local hh = size.Y + 6
+			local total = main.AbsoluteSize / factor
+			tween(frame, {Position = UDim2.fromOffset(hx, hy), Size = UDim2.fromOffset(hw, hh)}, 0.3)
+			tween(dims[1], {Position = UDim2.fromOffset(0, 0), Size = UDim2.fromOffset(total.X, math.max(hy, 0))}, 0.3)
+			tween(dims[2], {Position = UDim2.fromOffset(0, hy + hh), Size = UDim2.fromOffset(total.X, math.max(total.Y - hy - hh, 0))}, 0.3)
+			tween(dims[3], {Position = UDim2.fromOffset(0, hy), Size = UDim2.fromOffset(math.max(hx, 0), hh)}, 0.3)
+			tween(dims[4], {Position = UDim2.fromOffset(hx + hw, hy), Size = UDim2.fromOffset(math.max(total.X - hx - hw, 0), hh)}, 0.3)
 		end
 		connect(nextButton.MouseButton1Click, function()
 			current = current + 1
@@ -971,10 +991,10 @@ local function extendWindow(window, context)
 	end)
 	window:AddCommand("Desfazer", "undo-2", function()
 		Library:Undo()
-	end)
+	end, "Ctrl+Z")
 	window:AddCommand("Refazer", "redo-2", function()
 		Library:Redo()
-	end)
+	end, "Ctrl+Y")
 	window:AddCommand("Tutorial", "circle-help", function()
 		window:Tutorial()
 	end)
